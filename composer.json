@@ -1,0 +1,43 @@
+{
+    "name": "wow/symfony-surrealdb",
+    "description": "Symfony bundle for SurrealDB with Doctrine-style API",
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "keywords": ["symfony", "surrealdb", "database", "bundle"],
+    "require": {
+        "php": ">=8.4",
+        "symfony/http-client": "^8.0",
+        "symfony/http-kernel": "^8.0",
+        "symfony/dependency-injection": "^8.0",
+        "symfony/config": "^8.0"
+    },
+    "require-dev": {
+        "symfony/twig-bundle": "^8.0",
+        "symfony/web-profiler-bundle": "^8.0",
+        "phpunit/phpunit": "^13.0",
+        "phpstan/phpstan": "^2.1",
+        "friendsofphp/php-cs-fixer": "^3.94"
+    },
+    "suggest": {
+        "symfony/twig-bundle": "For the |record_id Twig filter",
+        "symfony/web-profiler-bundle": "For the SurrealDB profiler toolbar"
+    },
+    "autoload": {
+        "psr-4": {
+            "Wow\\SurrealDB\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Wow\\SurrealDB\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "extra": {
+        "symfony": {
+            "require": "^8.0"
+        }
+    }
+}
