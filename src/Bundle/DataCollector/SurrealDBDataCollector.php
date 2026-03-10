@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class SurrealDBDataCollector extends AbstractDataCollector
 {
-    /** @var list<array{sql: string, params: array, time: float}> */
+    /** @var list<array{sql: string, params: array, time: float, connection: string}> */
     private array $queries = [];
 
     public function collect(Request $request, Response $response, ?\Throwable $exception = null): void
@@ -22,15 +22,22 @@ final class SurrealDBDataCollector extends AbstractDataCollector
         ];
     }
 
+    public function reset(): void
+    {
+        parent::reset();
+        $this->queries = [];
+    }
+
     /**
      * @param array<string, mixed> $params
      */
-    public function addQuery(string $sql, array $params, float $time): void
+    public function addQuery(string $sql, array $params, float $time, string $connection = 'default'): void
     {
         $this->queries[] = [
             'sql' => $sql,
             'params' => $params,
             'time' => $time,
+            'connection' => $connection,
         ];
     }
 
@@ -45,7 +52,7 @@ final class SurrealDBDataCollector extends AbstractDataCollector
     }
 
     /**
-     * @return list<array{sql: string, params: array, time: float}>
+     * @return list<array{sql: string, params: array, time: float, connection: string}>
      */
     public function getQueries(): array
     {
