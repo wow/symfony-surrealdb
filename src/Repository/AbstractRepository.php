@@ -22,7 +22,7 @@ abstract class AbstractRepository
     public function find(string $id): ?array
     {
         return $this->connection->fetchOne(
-            \sprintf('SELECT * FROM type::thing("%s", $id) LIMIT 1', $this->getTableName()),
+            \sprintf('SELECT * FROM type::record("%s", $id) LIMIT 1', $this->getTableName()),
             ['id' => $id],
         );
     }
