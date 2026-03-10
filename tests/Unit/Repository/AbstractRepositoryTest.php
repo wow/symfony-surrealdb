@@ -28,7 +28,7 @@ class AbstractRepositoryTest extends TestCase
         $conn->expects($this->once())
             ->method('fetchOne')
             ->with(
-                'SELECT * FROM type::thing("profile", $id) LIMIT 1',
+                'SELECT * FROM type::record("profile", $id) LIMIT 1',
                 ['id' => 'admin'],
             )
             ->willReturn($row);

@@ -13,6 +13,7 @@ final class Connection implements ConnectionInterface
 {
     private int $rpcId = 0;
     private bool $authenticated = false;
+    private ?string $token = null;
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -173,16 +174,25 @@ final class Connection implements ConnectionInterface
             'params' => $params,
         ];
 
+        $headers = [
+            'Content-Type' => 'application/json',
+            'Accept' => 'application/json',
+            'Surreal-NS' => $this->namespace,
+            'Surreal-DB' => $this->database,
+        ];
+
+        if ($this->token !== null) {
+            $headers['Authorization'] = 'Bearer '.$this->token;
+        }
+
+        $options = [
+            'body' => json_encode($body, \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR),
+            'headers' => $headers,
+            'timeout' => $this->timeout,
+        ];
+
         try {
-            $response = $this->httpClient->request('POST', $this->url.'/rpc', [
-                'json' => $body,
-                'headers' => [
-                    'Accept' => 'application/json',
-                    'Surreal-NS' => $this->namespace,
-                    'Surreal-DB' => $this->database,
-                ],
-                'timeout' => $this->timeout,
-            ]);
+            $response = $this->httpClient->request('POST', $this->url.'/rpc', $options);
 
             $data = $response->toArray(false);
         } catch (\Throwable $e) {
@@ -235,12 +245,14 @@ final class Connection implements ConnectionInterface
             throw new AuthenticationException('SurrealDB authentication failed: '.($data['error']['message'] ?? 'unknown error'));
         }
 
-        // Store the token for subsequent requests
-        $token = $data['result'] ?? null;
+        // Store the JWT token for subsequent requests.
+        // For HTTP transport, each request is independent — the session from signin
+        // is not maintained. The token must be passed as Authorization: Bearer on
+        // every subsequent rpc() call.
+        $this->token = $data['result'] ?? null;
 
-        if (\is_string($token) && '' !== $token) {
-            // Re-configure to use Bearer token for all subsequent requests
-            // For now, we sign in per-connection and SurrealDB maintains the session
+        if (!\is_string($this->token) || '' === $this->token) {
+            $this->token = null;
         }
 
         $this->authenticated = true;
