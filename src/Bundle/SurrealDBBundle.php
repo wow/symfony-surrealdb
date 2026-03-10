@@ -12,10 +12,18 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Wow\SurrealDB\Bundle\DataCollector\SurrealDBDataCollector;
 use Wow\SurrealDB\Client\Connection;
 use Wow\SurrealDB\Client\ConnectionInterface;
+use Wow\SurrealDB\Client\ProfilingConnection;
 use Wow\SurrealDB\Twig\RecordIdExtension;
 
 final class SurrealDBBundle extends AbstractBundle
 {
+    protected string $extensionAlias = 'surrealdb';
+
+    public function getPath(): string
+    {
+        return __DIR__;
+    }
+
     public function configure(DefinitionConfigurator $definition): void
     {
         $definition->rootNode()
@@ -98,12 +106,25 @@ final class SurrealDBBundle extends AbstractBundle
             ;
         }
 
-        // Register data collector if web profiler is available
-        if ($builder->hasDefinition('profiler') || $builder->hasAlias('profiler')) {
-            $builder->register(SurrealDBDataCollector::class)
-                ->addTag('data_collector', [
-                    'template' => '@SurrealDB/Collector/surrealdb.html.twig',
-                    'id' => 'surrealdb',
+        // Register data collector and profiling decorators
+        // Always register — the data_collector tag is only processed when the profiler is active
+        $builder->register(SurrealDBDataCollector::class)
+            ->addTag('data_collector', [
+                'template' => '@SurrealDB/Collector/surrealdb.html.twig',
+                'id' => 'surrealdb',
+            ])
+        ;
+
+        foreach (array_keys($connections) as $name) {
+            $serviceId = 'surrealdb.connection.'.$name;
+            $decoratorId = $serviceId.'.profiling';
+
+            $builder->register($decoratorId, ProfilingConnection::class)
+                ->setDecoratedService($serviceId)
+                ->setArguments([
+                    new Reference($decoratorId.'.inner'),
+                    new Reference(SurrealDBDataCollector::class),
+                    $name,
                 ])
             ;
         }
